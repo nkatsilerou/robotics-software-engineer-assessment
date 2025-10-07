@@ -1,0 +1,8 @@
+# Request: A (M x 3) as rows and b as a 3D vector
+geometry_msgs/Vector3[] a_rows
+geometry_msgs/Vector3    b
+---
+# Response: x' (3D), R' (quaternion), d' (3D)
+geometry_msgs/Vector3    x_prime
+geometry_msgs/Quaternion r_prime
+geometry_msgs/Vector3    d_prime
