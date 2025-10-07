@@ -1,0 +1,12 @@
+# ROS2 / colcon build artifacts
+build/
+install/
+log/
+
+# VS Code
+.vscode/
+*.code-workspace
+
+# System files
+.DS_Store
+Thumbs.db
