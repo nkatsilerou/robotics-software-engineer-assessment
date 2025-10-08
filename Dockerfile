@@ -23,6 +23,7 @@ RUN add-apt-repository universe && \
 # Install ROS 2 Humble Desktop + deps from the PDF
 RUN apt-get update && apt-get install -y \
     ros-humble-desktop \
+    ros-humble-xacro \
     libeigen3-dev \
     libyaml-cpp-dev \
     ros-humble-rviz-visual-tools \

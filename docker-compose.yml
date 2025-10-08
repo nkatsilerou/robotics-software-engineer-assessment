@@ -5,6 +5,22 @@ services:
     working_dir: /ros2_ws
     volumes:
       - ./src:/ros2_ws/src
+      - ros2-build:/ros2_ws/build
+      - ros2-install:/ros2_ws/install
+      - ros2-log:/root/.ros
     tty: true
     stdin_open: true
-    command: ["/bin/bash", "-lc", "sleep infinity"]
+    # X11 forward to Windows X server 
+    environment:
+    - DISPLAY=host.docker.internal:0.0
+    - QT_X11_NO_MITSHM=1
+    - MESA_LOADER_DRIVER_OVERRIDE=llvmpipe
+    - GALLIUM_DRIVER=llvmpipe
+    - __GLX_VENDOR_LIBRARY_NAME=mesa
+    - LIBGL_ALWAYS_INDIRECT=0
+    # Keep container running
+    command: /bin/bash -lc "source /opt/ros/humble/setup.bash && tail -f /dev/null"
+volumes:
+  ros2-build:
+  ros2-install:
+  ros2-log:
