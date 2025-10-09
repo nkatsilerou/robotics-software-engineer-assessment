@@ -29,8 +29,10 @@ ros2 run linear_algebra_nodes lsq_client \
   --ros-args -p config_path:=/ros2_ws/install/linear_algebra_nodes/share/linear_algebra_nodes/config/input.yaml
 
 #Expected Output:
-[lsq_server]: Solved x = [-0.333333, 0.666667, -0.000000]
+[lsq_server]: Solved x = [-0.333333, 0.666667, -0.000000]; sent x' = [-0.428692, -0.693077, -1.335853]
+[lsq_server]: Server received x on /x_estimated: [-0.333333, 0.666667, -0.000000]
 [lsq_client]: Client computed x = [-0.333333, 0.666667, -0.000000]
+
 
 #Step 3 
 #Dependencies

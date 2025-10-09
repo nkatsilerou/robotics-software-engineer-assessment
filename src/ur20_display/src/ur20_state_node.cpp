@@ -8,6 +8,13 @@
 #include <memory>
 #include <vector>
 
+
+#include <thread>
+#include <atomic>
+#include <random>
+#include <mutex>
+#include <cmath>
+
 class Ur20StateNode : public rclcpp::Node {
 public:
   Ur20StateNode()
@@ -24,9 +31,16 @@ public:
     joint_positions_ = this->declare_parameter<std::vector<double>>(
       "joint_positions", {0.0, -1.57, 1.57, 0.0, 0.0, 0.0});
    
+    // control parms
+    bonus_enable_ = this->declare_parameter<bool>("bonus_enable", false);
+    traj_period_  = this->declare_parameter<double>("traj_period", 5.0);   // seconds
+    traj_rate_hz_ = this->declare_parameter<int>("traj_rate_hz", 50);      // Hz
+
+
     // Publishers / timers
     pub_ = this->create_publisher<sensor_msgs::msg::JointState>("/joint_states", 10);
 
+    //keep publishing whatever is in joint_positions_
     pub_timer_ = this->create_wall_timer(
       std::chrono::milliseconds(50),
       std::bind(&Ur20StateNode::publish_joints, this));
@@ -47,7 +61,20 @@ public:
         rvt_->deleteAllMarkers();
         this->init_timer_->cancel();  
       });
+
+    //start the animation thread if enabled
+    if (bonus_enable_) {
+      traj_thread_ = std::thread(&Ur20StateNode::run_bonus_trajectory, this);
+    }
   }
+
+  // join thread on shutdown
+  ~Ur20StateNode() override {
+    // signal stop and join (if ever used in future extensions)
+    traj_running_ = false;
+    if (traj_thread_.joinable()) traj_thread_.join();
+  }
+
 
 private:
   void publish_joints() {
@@ -62,8 +89,12 @@ private:
     msg.header.stamp = now;
     last_stamp_ = now;
 
-    msg.name = joint_names_;
-    msg.position = joint_positions_;
+   // lock while we read the current animated vector
+    {
+      std::scoped_lock<std::mutex> lk(joint_mutex_);
+      msg.name = joint_names_;
+      msg.position = joint_positions_;
+    }
     pub_->publish(msg);
     }
 
@@ -98,6 +129,51 @@ private:
     }
   }
 
+  
+  //animation worker: updates joint_positions_ over ~1.5 periods
+  void run_bonus_trajectory() {
+    if (traj_running_.exchange(true)) return; // avoid double start
+
+    // snapshot current positions (q0)
+    std::vector<double> q0;
+    {
+      std::scoped_lock<std::mutex> lk(joint_mutex_);
+      q0 = joint_positions_;
+    }
+
+    // random goal near current (+/- 1.5 rad)
+    std::mt19937 rng(std::random_device{}());
+    std::uniform_real_distribution<double> delta(-1.5, 1.5);
+    std::vector<double> qg = q0;
+    for (size_t i = 0; i < qg.size(); ++i) qg[i] += delta(rng);
+
+    const double T = std::max(0.1, traj_period_);   // safety
+    const double T_end = 1.5 * T;
+    rclcpp::Rate rate(std::max(1, traj_rate_hz_));
+
+    const auto t0 = this->now();
+
+    while (rclcpp::ok() && traj_running_) {
+      const double t = (this->now() - t0).seconds();
+      if (t > T_end) break;
+
+      // cosine easing: 0 -> 1 over period
+      const double alpha = 0.5 * (1.0 - std::cos(2.0 * M_PI * (t / T)));
+
+      std::vector<double> q(joint_names_.size());
+      for (size_t i = 0; i < q.size(); ++i) q[i] = q0[i] + alpha * (qg[i] - q0[i]);
+
+      {
+        std::scoped_lock<std::mutex> lk(joint_mutex_);
+        joint_positions_ = q;
+      }
+
+      rate.sleep();
+    }
+
+    traj_running_ = false;
+  }
+
 private:
   std::vector<std::string> joint_names_;
   std::vector<double> joint_positions_;
@@ -110,6 +186,13 @@ private:
 
   tf2_ros::Buffer tf_buffer_;
   tf2_ros::TransformListener tf_listener_;
+
+  bool bonus_enable_{false};
+  double traj_period_{5.0};
+  int traj_rate_hz_{50};
+  std::thread traj_thread_;
+  std::atomic<bool> traj_running_{false};
+  std::mutex joint_mutex_;
 };
 
 int main(int argc, char** argv) {

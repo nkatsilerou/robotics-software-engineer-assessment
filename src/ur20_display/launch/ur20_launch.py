@@ -29,8 +29,11 @@ def generate_launch_description():
         output='screen',
         parameters=[{
             'joint_names': joint_names,
-            'joint_positions': joint_positions
-        }]
+            'joint_positions': joint_positions,
+            'bonus_enable': True,  
+            'traj_period': 10.0,
+            'traj_rate_hz': 100 
+        }],
     )
 
     rviz_cfg = PathJoinSubstitution([
