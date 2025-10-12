@@ -55,6 +55,10 @@ ros2 launch ur20_display ur20_launch.py
 #One command to run everything:
 docker compose exec ros2 bash -lc "source /opt/ros/humble/setup.bash && colcon build --packages-select ur20_display && source install/setup.bash && ros2 launch ur20_display ur20_launch.py"
 
+## RViz Visualization
 
-<img width="1496" height="830" alt="Screenshot 2025-10-08 220927" src="https://github.com/user-attachments/assets/79dc9124-52fe-447e-a0b8-61cde9098b4d" />
-<img width="283" height="357" alt="Screenshot 2025-10-08 215737" src="https://github.com/user-attachments/assets/dd59205f-68f1-4530-ada1-6621d551a398" />
+Below are the rendered results:
+
+![UR20 Robot in RViz](https://github.com/user-attachments/assets/79dc9124-52fe-447e-a0b8-61cde9098b4d)
+![UR20 Arm Close-up](https://github.com/user-attachments/assets/dd59205f-68f1-4530-ada1-6621d551a398)
+
